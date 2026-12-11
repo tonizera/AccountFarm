@@ -1,0 +1,77 @@
+{
+  "name": "account-farm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AccountFarm Desktop — Automação assistida multi-celular para criação de contas Outlook.",
+  "main": "dist-electron/main/index.js",
+  "scripts": {
+    "dev:renderer": "vite",
+    "build:renderer": "vite build",
+    "build:main": "tsc -p tsconfig.main.json && node -e \"import('node:fs').then(fs=>{fs.mkdirSync('dist-electron/main',{recursive:true});fs.copyFileSync('src/main/preload.cjs','dist-electron/main/preload.cjs');})\"",
+    "build": "npm run build:renderer && npm run build:main",
+    "sync:shortcut": "npm run build:main && node scripts/sync-shortcut-unpacked.mjs",
+    "start": "npm run build && electron .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepare:tools": "node scripts/prepare-tools.mjs",
+    "dist:win": "npm run prepare:tools && npm run build && electron-builder --win nsis --x64",
+    "legacy:cli": "node src/legacy/cli.mjs"
+  },
+  "dependencies": {
+    "node-sqlite3-wasm": "^0.8.61",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5"
+  },
+  "build": {
+    "appId": "com.accountfarm.desktop",
+    "productName": "AccountFarm",
+    "directories": {
+      "output": "dist-out"
+    },
+    "asar": false,
+    "files": [
+      "dist-electron/**/*",
+      "dist-renderer/**/*",
+      "package.json",
+      "!node_modules/.cache/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/tools",
+        "to": "tools",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AccountFarm"
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

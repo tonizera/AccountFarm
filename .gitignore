@@ -1,0 +1,22 @@
+.env
+data/
+debug/
+node_modules/
+dist-electron/
+dist-renderer/
+release/
+dist-release/
+dist-out/
+resources/tools/
+*.log
+*.db
+*.db.lock/
+
+# extras
+*.apk
+*.exe
+*.zip
+*.msi
+.claude/settings.local.json
+.env.*
+!.env.example

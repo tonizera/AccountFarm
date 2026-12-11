@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AccountFarm — Protótipo Dashboard Glass</title>
+<style>
+  :root{
+    --bg0:#140b05; --bg1:#2a160a;
+    --glass:rgba(150,82,34,.22);
+    --glass-2:rgba(170,95,40,.16);
+    --glass-hi:rgba(255,170,100,.10);
+    --stroke:rgba(255,190,140,.14);
+    --stroke-2:rgba(255,190,140,.08);
+    --text:#fbefe6; --muted:rgba(251,232,218,.62); --faint:rgba(251,232,218,.38);
+    --orange:#ff8a3d; --orange-2:#ffb27a; --amber:#ffc35a;
+    --ok:#7fdc8f; --err:#ff6b5e; --info:#7fb6ff; --violet:#b48cff;
+    --r-xl:28px; --r-lg:20px; --r-md:14px; --r-sm:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Inter","Segoe UI",system-ui,sans-serif;
+    color:var(--text); font-size:13px; overflow:hidden;
+    background:
+      radial-gradient(900px 600px at 12% 18%, rgba(255,140,60,.35), transparent 60%),
+      radial-gradient(700px 500px at 88% 12%, rgba(255,190,120,.22), transparent 60%),
+      radial-gradient(800px 700px at 70% 95%, rgba(190,80,30,.35), transparent 60%),
+      radial-gradient(600px 400px at 30% 90%, rgba(120,60,20,.5), transparent 60%),
+      linear-gradient(160deg, var(--bg1), var(--bg0));
+  }
+  /* "ambiente" desfocado atrás do vidro */
+  .blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.55;pointer-events:none}
+  .b1{width:380px;height:380px;left:6%;top:30%;background:#c25a1c}
+  .b2{width:300px;height:300px;right:10%;top:45%;background:#ffa25a;opacity:.35}
+  .b3{width:420px;height:260px;left:40%;top:-80px;background:#7a3a12}
+
+  .app{position:relative;height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+
+  /* Sidebar embutida no canto esquerdo da janela */
+  .side{
+    flex:none;align-self:stretch;margin:12px 0 12px 12px;z-index:5;
+    display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 7px;
+    background:rgba(60,28,10,.35);
+    border:1px solid var(--stroke-2);border-radius:22px;
+    box-shadow:inset 0 1px 0 rgba(255,210,170,.08);
+  }
+  .side .logo{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;margin-bottom:6px;
+    background:linear-gradient(135deg,var(--orange),var(--amber));color:#2a1206;font-weight:800;font-size:12px}
+  .side .push{flex:1}
+  .content{flex:1;min-width:0;display:flex;flex-direction:column}
+  .side button{position:relative;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:.2s}
+  .side button:hover{background:var(--glass-hi);color:var(--text)}
+  .side button.on{background:var(--orange);color:#2a1206;box-shadow:0 0 18px rgba(255,138,61,.55)}
+  .side .sep{align-self:stretch;height:1px;background:var(--stroke);margin:4px 6px}
+  .side button .tip{
+    position:absolute;left:46px;white-space:nowrap;padding:4px 9px;border-radius:8px;font-size:11px;
+    background:rgba(30,15,6,.9);color:var(--text);border:1px solid var(--stroke);
+    opacity:0;transform:translateX(-4px);transition:.15s;pointer-events:none
+  }
+  .side button:hover .tip{opacity:1;transform:none}
+  svg.i{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Janela principal */
+  .win{
+    width:min(1440px,100%);height:min(900px,100%);display:flex;flex-direction:row;
+    background:linear-gradient(180deg,rgba(160,90,40,.28),rgba(90,45,15,.28));
+    backdrop-filter:blur(34px) saturate(150%);
+    border:1px solid var(--stroke);border-radius:var(--r-xl);
+    box-shadow:0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,210,170,.12);
+    overflow:hidden;
+  }
+  .top{display:flex;align-items:center;gap:16px;padding:14px 18px}
+  .search{display:flex;align-items:center;gap:8px;width:220px;padding:8px 12px;border-radius:999px;background:var(--glass-2);border:1px solid var(--stroke-2);color:var(--faint)}
+  .search input{background:transparent;border:0;outline:0;color:var(--text);font:inherit;width:100%}
+  .search input::placeholder{color:var(--faint)}
+  .tabs{flex:1;display:flex;justify-content:center;gap:4px}
+  .tabs button{border:0;background:transparent;color:var(--muted);font:inherit;padding:8px 16px;border-radius:999px;cursor:pointer;transition:.2s}
+  .tabs button:hover{color:var(--text)}
+  .tabs button.on{background:rgba(255,170,110,.18);color:var(--text);border:1px solid var(--stroke);box-shadow:inset 0 1px 0 rgba(255,220,190,.15)}
+  .right{display:flex;align-items:center;gap:12px}
+  .iconbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--glass-2);border:1px solid var(--stroke-2);color:var(--muted);position:relative}
+  .iconbtn .dot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 8px var(--orange)}
+  .user{display:flex;align-items:center;gap:9px}
+  .ava{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--amber));color:#2a1206;font-weight:700;display:grid;place-items:center;font-size:12px}
+  .user b{display:block;font-size:12.5px;font-weight:600}
+  .user small{color:var(--faint);font-size:11px}
+
+  .body{flex:1;overflow:auto;padding:4px 18px 18px}
+  .body::-webkit-scrollbar{width:8px}.body::-webkit-scrollbar-thumb{background:var(--stroke);border-radius:8px}
+
+  .card{
+    background:var(--glass);border:1px solid var(--stroke-2);border-radius:var(--r-lg);
+    padding:14px;position:relative;overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,210,170,.08);
+  }
+  .card h4{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .card .sub{color:var(--faint);font-size:11px;margin-top:2px}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 8px;border-radius:999px;background:rgba(255,190,140,.12);border:1px solid var(--stroke-2);color:var(--muted)}
+  .badge{width:22px;height:22px;border-radius:7px;display:grid;place-items:center}
+  .badge svg.i{width:13px;height:13px}
+
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:12px}
+  .kpi .row{display:flex;justify-content:space-between;align-items:center}
+  .kpi .lbl{color:var(--muted);font-size:11px;display:flex;align-items:center;gap:7px}
+  .kpi .val{font-size:22px;font-weight:600;letter-spacing:-.4px;margin-top:8px}
+  .kpi .delta{font-size:10.5px;margin-top:2px}
+  .up{color:var(--ok)} .down{color:var(--err)}
+  .kpi svg.spark{position:absolute;right:10px;bottom:12px;width:70px;height:26px}
+
+  /* Overview grid */
+  .ov{display:grid;grid-template-columns:260px 1fr;gap:12px}
+  .col{display:flex;flex-direction:column;gap:12px}
+  .listhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .acc{border-radius:var(--r-md);padding:11px 12px;margin-bottom:8px;position:relative;overflow:hidden;cursor:pointer;transition:transform .2s}
+  .acc:hover{transform:translateY(-2px)}
+  .acc .t{display:flex;justify-content:space-between;font-size:10.5px;opacity:.85}
+  .acc b{display:block;font-size:13px;margin:10px 0 3px}
+  .acc small{opacity:.75;font-size:10.5px}
+  .acc .steps{display:flex;gap:4px;margin-top:8px}
+  .acc .steps span{font-size:9.5px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.25)}
+  .g1{background:linear-gradient(135deg,#a8361c,#e0742c 70%,#ffb05a)}
+  .g2{background:linear-gradient(135deg,#6b2a5a,#b4486a 70%,#ff8a5a)}
+  .g3{background:linear-gradient(135deg,#3f5a1c,#7a9a2c 70%,#c8c060)}
+
+  .resume .it{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--stroke-2)}
+  .resume .it:first-of-type{border-top:0}
+  .resume .it div{flex:1}
+  .resume .it b{font-size:12px;font-weight:500;display:block}
+  .resume .it small{color:var(--faint);font-size:10.5px}
+  .mini-ring{width:28px;height:28px}
+
+  .hero{
+    min-height:290px;padding:22px;border-radius:var(--r-lg);
+    background:
+      radial-gradient(600px 300px at 80% 30%, rgba(255,120,40,.55), transparent 65%),
+      radial-gradient(400px 260px at 60% 100%, rgba(200,60,20,.45), transparent 70%),
+      linear-gradient(120deg,#1a0c05 0%,#2a1208 40%,#5a220c 100%);
+    border:1px solid var(--stroke);position:relative;overflow:hidden;display:flex
+  }
+  .hero .l{width:42%;display:flex;flex-direction:column;justify-content:space-between;position:relative;z-index:2}
+  .hero h2{font-size:28px;font-weight:600;letter-spacing:-.6px;line-height:1.1;margin:14px 0 8px}
+  .hero p{color:var(--muted);font-size:12px;line-height:1.5;max-width:340px}
+  .progress{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin:14px 0 6px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--amber));border-radius:6px;box-shadow:0 0 12px var(--orange)}
+  .btns{display:flex;gap:8px;margin-top:14px}
+  .btn{border:0;font:inherit;font-size:12px;padding:9px 16px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .btn.p{background:#fff3ea;color:#2a1206;font-weight:600}
+  .btn.s{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--stroke)}
+  .hero .r{position:absolute;right:0;top:0;bottom:0;width:62%}
+  .hero .r svg{width:100%;height:100%}
+
+  .devhead{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 0}
+  .devhead h3{font-size:14px;font-weight:600}
+  .devs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .dev{border-radius:var(--r-lg);padding:13px;min-height:140px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+  .dev .t{display:flex;justify-content:space-between;align-items:center}
+  .dev b{font-size:13px;display:block;margin-top:8px}
+  .dev small{font-size:10.5px;opacity:.75}
+  .dev .ring{position:absolute;right:12px;bottom:10px;width:64px;height:64px}
+  .dev .meta{position:absolute;left:13px;bottom:12px;font-size:10.5px;opacity:.85;line-height:1.5}
+  .d1{background:linear-gradient(140deg,#7a3a0c,#d27a1c 60%,#ffc35a)}
+  .d2{background:linear-gradient(140deg,#5a1f0c,#b0401c 60%,#ff7a4a)}
+  .d3{background:linear-gradient(140deg,#4a3a10,#9a7a1c 60%,#e8c060)}
+  .d4{background:linear-gradient(140deg,#3a1a2a,#7a2a3a 60%,#c0503a)}
+  .status{display:inline-flex;align-items:center;gap:5px;font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.28)}
+  .status i{width:6px;height:6px;border-radius:50%}
+
+  /* Reports */
+  .rhead{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 2px 12px}
+  .rhead h1{font-size:24px;font-weight:600;letter-spacing:-.5px}
+  .rhead p{color:var(--faint);font-size:11.5px;margin-top:3px}
+  .seg{display:flex;padding:3px;border-radius:999px;background:var(--glass-2);border:1px solid var(--stroke-2)}
+  .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:11.5px;padding:5px 12px;border-radius:999px;cursor:pointer}
+  .seg button.on{background:#fff3ea;color:#2a1206;font-weight:600}
+  .filter{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:12px}
+  .filter .who{display:flex;align-items:center;gap:10px;flex:1}
+  .filter .who b{font-size:12px;font-weight:600}
+  .filter .who small{display:block;color:var(--faint);font-size:10.5px}
+  .rk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  .rk .card.dark{background:linear-gradient(160deg,#1a0c05,#2a1408);border-color:var(--stroke)}
+  .rk .val{font-size:26px;font-weight:600;margin-top:12px;letter-spacing:-.5px}
+  .rk .lbl{color:var(--muted);font-size:11px;display:flex;justify-content:space-between}
+  .rk .sm{color:var(--faint);font-size:10.5px;margin-top:4px}
+  .rg{display:grid;grid-template-columns:1.9fr 1fr;gap:12px;margin-bottom:12px}
+  .r3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .chart{width:100%;height:200px;margin-top:10px}
+  .hbar{margin-top:10px}
+  .hbar .row{display:grid;grid-template-columns:110px 1fr 36px;align-items:center;gap:8px;margin:8px 0;font-size:11.5px}
+  .hbar .row span:first-child{color:var(--muted)}
+  .hbar .tr{height:8px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+  .hbar .tr i{display:block;height:100%;border-radius:6px}
+  .hbar .row span:last-child{text-align:right;color:var(--text)}
+  .plist .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--stroke-2)}
+  .plist .row:first-child{border-top:0}
+  .plist .row > div:not(.ava){flex:1}
+  .plist .row .ava{flex:none}
+  .plist b{font-size:12px;font-weight:500;display:block}
+  .plist small{font-size:10.5px;color:var(--faint)}
+  .plist .n{font-weight:600}
+
+  /* Empty */
+  .empty-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .empty-grid .card{height:80px}
+  .empty-main{display:grid;grid-template-columns:3fr 1fr;gap:10px;margin-top:10px}
+  .empty-main .big{height:360px;display:grid;place-items:center;text-align:center}
+  .empty-main .big .ic{width:38px;height:38px;border-radius:50%;background:var(--glass-hi);display:grid;place-items:center;margin:0 auto 10px;color:var(--orange)}
+  .empty-main .big b{display:block;font-size:13px}
+  .empty-main .big small{color:var(--faint)}
+
+  /* Transição tipo vídeo: painéis entram desfocados e ganham opacidade */
+  .view{display:none}
+  .view.on{display:block}
+  .view.on .card,.view.on .hero,.view.on .dev,.view.on .acc{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes rise{from{opacity:.15;filter:blur(8px);transform:translateY(6px) scale(.99)}to{opacity:1;filter:none;transform:none}}
+
+  .tag-proto{position:fixed;right:16px;bottom:12px;font-size:10.5px;color:var(--faint);background:rgba(0,0,0,.3);padding:4px 10px;border-radius:999px;border:1px solid var(--stroke-2)}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="app">
+  <div class="win">
+    <nav class="side" id="side"></nav>
+    <div class="content">
+    <header class="top">
+      <label class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Buscar contas, celulares..."></label>
+      <div class="tabs" id="tabs"></div>
+      <div class="right">
+        <div class="iconbtn"><svg class="i"><use href="#i-bell"/></svg><span class="dot"></span></div>
+        <div class="user"><div class="ava">OP</div><div><b>Operador</b><small>4 celulares conectados</small></div></div>
+      </div>
+    </header>
+
+    <main class="body">
+      <!-- VISÃO GERAL -->
+      <section class="view" data-view="overview">
+        <div class="kpis" id="kpis"></div>
+        <div class="ov">
+          <div class="col">
+            <div class="card">
+              <div class="listhead"><h4><svg class="i" style="color:var(--orange)"><use href="#i-spark"/></svg>Últimas contas</h4><span class="chip">Ver todas</span></div>
+              <div class="acc g1"><div class="t"><span>Outlook + FB + 2FA</span><span>há 3 min</span></div><b>maria.souza8841</b><small>Celular 02 · IP 177.92.x.x</small><div class="steps"><span>Outlook ✓</span><span>FB ✓</span><span>2FA ✓</span></div></div>
+              <div class="acc g2"><div class="t"><span>Outlook + FB</span><span>há 11 min</span></div><b>joao.pereira2207</b><small>Celular 01 · IP 189.40.x.x</small><div class="steps"><span>Outlook ✓</span><span>FB ✓</span><span>2FA —</span></div></div>
+              <div class="acc g3"><div class="t"><span>Outlook</span><span>há 18 min</span></div><b>ana.lima5530</b><small>Celular 04 · IP 177.12.x.x</small><div class="steps"><span>Outlook ✓</span></div></div>
+            </div>
+            <div class="card resume">
+              <h4 style="margin-bottom:8px">Continue de onde parou</h4>
+              <div class="it"><svg class="mini-ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" stroke="rgba(255,255,255,.12)" stroke-width="4" fill="none"/><circle cx="18" cy="18" r="14" stroke="var(--amber)" stroke-width="4" fill="none" stroke-dasharray="62 88" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg><div><b>Aquecimento inicial</b><small>7 de 10 contas</small></div><svg class="i"><use href="#i-play"/></svg></div>
+              <div class="it"><svg class="mini-ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" stroke="rgba(255,255,255,.12)" stroke-width="4" fill="none"/><circle cx="18" cy="18" r="14" stroke="var(--err)" stroke-width="4" fill="none" stroke-dasharray="22 88" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg><div><b>Cookies G1</b><small>Parou: captcha no Celular 03</small></div><svg class="i"><use href="#i-play"/></svg></div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="hero">
+              <div class="l">
+                <div><span class="chip" style="background:rgba(255,138,61,.18);color:var(--orange-2)">● Operação ativa</span></div>
+                <div>
+                  <div style="display:flex;gap:6px"><span class="chip">Preset</span><span class="chip">4 celulares</span></div>
+                  <h2>Outlook + Facebook<br>+ 2FA</h2>
+                  <p>Rodando desde 08:12. Rotação 4G a cada conta, e-mail de recuperação via Pequi.</p>
+                  <div class="progress"><i style="width:68%"></i></div>
+                  <small style="color:var(--muted)">34 de 50 contas da meta do dia · ~2h10 restantes</small>
+                  <div class="btns"><button class="btn p"><svg class="i"><use href="#i-pause"/></svg>Pausar</button><button class="btn s"><svg class="i"><use href="#i-log"/></svg>Ver logs</button></div>
+                </div>
+              </div>
+              <div class="r"><svg id="heroChart" viewBox="0 0 600 300" preserveAspectRatio="none"></svg></div>
+            </div>
+
+            <div class="devhead"><h3>Celulares</h3><span class="chip">Gerenciar</span></div>
+            <div class="devs" id="devs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RELATÓRIOS -->
+      <section class="view" data-view="reports">
+        <div class="rhead">
+          <div><h1>Relatórios</h1><p>Produção, taxa de sucesso e falhas por etapa, celular e preset.</p></div>
+          <div class="seg" id="seg"><button>7d</button><button class="on">30d</button><button>90d</button></div>
+        </div>
+        <div class="card filter">
+          <div class="who"><div class="ava" style="width:28px;height:28px;font-size:11px">OP</div><div><b>Todos os presets</b><small>Mostrando dados dos 4 celulares</small></div></div>
+          <span class="chip">Presets ▾</span><span class="chip">Celulares ▾</span><span class="chip">Status ▾</span><span class="chip">Exportar CSV</span>
+        </div>
+        <div class="rk">
+          <div class="card dark"><div class="lbl"><span>Contas criadas</span><svg class="i"><use href="#i-user"/></svg></div><div class="val">1.284</div><div class="sm up">+12,4% vs período anterior</div></div>
+          <div class="card"><div class="lbl"><span>Taxa de sucesso</span><svg class="i"><use href="#i-check"/></svg></div><div class="val">87%</div><div class="sm">1.284 de 1.476 tentativas</div></div>
+          <div class="card"><div class="lbl"><span>Tempo médio/conta</span><svg class="i"><use href="#i-clock"/></svg></div><div class="val">6m 42s</div><div class="sm up">−38s vs período anterior</div></div>
+          <div class="card"><div class="lbl"><span>IPs únicos</span><svg class="i"><use href="#i-wifi"/></svg></div><div class="val">1.392</div><div class="sm">0 IPs repetidos</div></div>
+        </div>
+        <div class="rg">
+          <div class="card"><h4>Contas por dia</h4><div class="sub">Últimos 30 dias · meta 50/dia</div><svg class="chart" id="bars" viewBox="0 0 800 200" preserveAspectRatio="none"></svg></div>
+          <div class="card"><h4>Taxa de sucesso</h4><div class="sub">% por semana</div><svg class="chart" id="line" viewBox="0 0 400 200" preserveAspectRatio="none"></svg></div>
+        </div>
+        <div class="r3">
+          <div class="card"><h4>Falhas por etapa</h4><div class="sub">Onde as tentativas travam</div><div class="hbar" id="fails"></div></div>
+          <div class="card plist"><h4 style="margin-bottom:6px">Por celular</h4><div id="perDev"></div></div>
+          <div class="card plist"><h4 style="margin-bottom:6px">Por preset</h4><div id="perPreset"></div></div>
+        </div>
+      </section>
+
+      <!-- PLACEHOLDER das outras abas -->
+      <section class="view" data-view="empty">
+        <div class="rhead"><div><h1 id="emptyTitle">—</h1><p>Esta tela não faz parte do teste.</p></div></div>
+        <div class="empty-grid"><div class="card" style="background:linear-gradient(160deg,#1a0c05,#2a1408)"></div><div class="card"></div><div class="card"></div><div class="card"></div></div>
+        <div class="empty-main"><div class="card big"><div><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><b>Nada aqui ainda</b><small>No protótipo só existem Visão geral e Relatórios.</small><div style="margin-top:12px"><button class="btn p" onclick="go('overview')">Voltar à visão geral</button></div></div></div><div class="col"><div class="card" style="height:175px"></div><div class="card" style="height:175px"></div></div></div>
+      </section>
+    </main>
+    </div>
+  </div>
+</div>
+<div class="tag-proto">PROTÓTIPO · dados fictícios</div>
+
+<!-- Ícones -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7V4M4 12h3M17 12h3M5 18l2.5-1.5M19 18l-2.5-1.5M5 6l2.5 2M19 6l-2.5 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+</svg>
+
+<script>
+const $ = s => document.querySelector(s);
+const ico = (id, cls='i') => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+
+/* Navegação */
+const SIDE = [
+  ['overview','home','Visão geral'],['op','play','Operação'],['dev','phone','Celulares'],['acc','user','Contas'],
+  ['pre','layers','Presets'],'sep',['outlook','mail','Outlook'],['tfa','shield','2FA'],['net','wifi','Rede 4G'],['dbg','bug','Debug'],'push',
+  ['reports','chart','Relatórios'],['cfg','gear','Configurações']
+];
+const TABS = [['overview','Visão geral'],['op','Operação'],['dev','Celulares'],['acc','Contas'],['pre','Presets'],['reports','Relatórios']];
+const NAMES = Object.fromEntries(SIDE.filter(Array.isArray).map(x=>[x[0],x[2]]));
+
+$('#side').innerHTML = '<div class="logo">AF</div>' + SIDE.map(x => x==='sep' ? '<div class="sep"></div>' : x==='push' ? '<div class="push"></div>' :
+  `<button data-go="${x[0]}">${ico(x[1])}<span class="tip">${x[2]}</span></button>`).join('');
+$('#tabs').innerHTML = TABS.map(([k,n]) => `<button data-go="${k}">${n}</button>`).join('');
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+function go(key){
+  const view = ['overview','reports'].includes(key) ? key : 'empty';
+  if (view==='empty') $('#emptyTitle').textContent = NAMES[key];
+  document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go===key));
+  document.querySelectorAll('.view').forEach(v => {
+    v.classList.remove('on');
+    if (v.dataset.view===view){ void v.offsetWidth; v.classList.add('on');
+      v.querySelectorAll('.card,.hero,.dev,.acc').forEach((el,i)=>el.style.animationDelay=(i*35)+'ms'); }
+  });
+}
+
+/* Helpers de gráfico */
+function path(vals, w, h, pad=6){
+  const max=Math.max(...vals), min=Math.min(...vals), r=(max-min)||1;
+  return vals.map((v,i)=>[pad+i*(w-2*pad)/(vals.length-1), h-pad-(v-min)/r*(h-2*pad)]);
+}
+const toD = pts => pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+function spark(vals,color){
+  const pts=path(vals,70,26,3);
+  return `<svg class="spark" viewBox="0 0 70 26"><path d="${toD(pts)}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+}
+function ring(pct,color,size=64,stroke=7,label=''){
+  const r=(size-stroke)/2, c=2*Math.PI*r;
+  return `<svg class="ring" viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="${stroke}"/>
+  <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c*pct} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/>
+  <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="15" font-weight="600">${label}</text></svg>`;
+}
+
+/* KPIs */
+const KPIS = [
+  ['Contas hoje','user','#ff8a3d','34','+6 vs ontem','up',[12,18,15,22,26,24,30,34]],
+  ['Taxa de sucesso','check','#7fdc8f','87%','+3 pts','up',[78,80,79,84,83,86,85,87]],
+  ['Celulares online','phone','#ffc35a','4/4','todos ativos','up',[3,4,4,3,4,4,4,4]],
+  ['Na fila','queue','#7fb6ff','16','~2h10 restantes','',[30,28,26,24,22,20,18,16]],
+  ['Erros hoje','alert','#ff6b5e','5','+2 vs ontem','down',[1,2,1,3,2,3,4,5]],
+  ['IPs usados','wifi','#b48cff','1.392','0 repetidos','',[1300,1320,1335,1350,1362,1371,1384,1392]],
+];
+$('#kpis').innerHTML = KPIS.map(([l,ic,c,v,d,cls,s]) => `
+  <div class="card kpi"><div class="row"><span class="lbl"><span class="badge" style="background:${c}22;color:${c}">${ico(ic)}</span>${l}</span></div>
+  <div class="val">${v}</div><div class="delta ${cls}" style="${cls?'':'color:var(--faint)'}">${d}</div>${spark(s,c)}</div>`).join('');
+
+/* Gráfico do hero: contas por hora */
+(function(){
+  const vals=[1,2,2,3,2,4,3,5,4,6,5,7,6,8,7,9];
+  const W=600,H=300, pts=path(vals,W,H*0.75,30).map(p=>[p[0],p[1]+40]);
+  const d=toD(pts), area=d+` L${pts.at(-1)[0]} ${H-30} L${pts[0][0]} ${H-30} Z`;
+  const hours=['08h','09h','10h','11h','12h','13h','14h','15h'];
+  $('#heroChart').innerHTML = `
+    <defs><linearGradient id="ha" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs>
+    ${[0,1,2,3].map(i=>`<line x1="30" x2="${W-30}" y1="${70+i*55}" y2="${70+i*55}" stroke="rgba(255,200,160,.07)"/>`).join('')}
+    <path d="${area}" fill="url(#ha)"/>
+    <path d="${d}" fill="none" stroke="#ffb27a" stroke-width="2.5" stroke-linecap="round" style="filter:drop-shadow(0 0 6px #ff8a3d)"/>
+    <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="5" fill="#fff3ea" stroke="#ff8a3d" stroke-width="3"/>
+    ${hours.map((h,i)=>`<text x="${30+i*(W-60)/7}" y="${H-10}" fill="rgba(251,232,218,.4)" font-size="11" text-anchor="middle">${h}</text>`).join('')}`;
+})();
+
+/* Celulares */
+const DEVS = [
+  ['d1','Celular 01','Samsung A12','Criando Facebook','#ffc35a',.6,'12','177.92.x.x · 4G Vivo'],
+  ['d2','Celular 02','Moto G22','Gerando 2FA','#ff7a4a',.85,'9','189.40.x.x · 4G Claro'],
+  ['d3','Celular 03','Redmi 10','Aguardando captcha','#fff3ea',.2,'3','201.17.x.x · 4G TIM'],
+  ['d4','Celular 04','Samsung A22','Trocando IP','#ff9a6a',.45,'10','177.12.x.x · 4G Vivo'],
+];
+const stc = s => s.includes('captcha') ? 'var(--amber)' : s.includes('IP') ? 'var(--info)' : 'var(--ok)';
+$('#devs').innerHTML = DEVS.map(([g,n,m,s,c,p,cnt,ip]) => `
+  <div class="dev ${g}"><div class="t"><span class="status"><i style="background:${stc(s)}"></i>${s}</span>${ico('phone')}</div>
+  <b>${n}</b><small>${m}</small><div class="meta">${cnt} contas hoje<br>${ip}</div>${ring(p,c,64,7,cnt)}</div>`).join('');
+
+/* Relatórios */
+function drawReports(days){
+  const seed = n => Array.from({length:n},(_,i)=>Math.round(32+14*Math.sin(i*.6)+i*.4+(i*37%11)));
+  const vals = seed(days), W=800,H=200, bw=(W-20)/days;
+  const max=Math.max(...vals,55), meta=H-20-(50/max)*(H-40);
+  $('#bars').innerHTML = `
+    <defs><linearGradient id="bg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffb27a"/><stop offset="1" stop-color="#ff6a1c" stop-opacity=".7"/></linearGradient></defs>
+    <line x1="10" x2="${W-10}" y1="${meta}" y2="${meta}" stroke="rgba(255,200,160,.35)" stroke-dasharray="4 4"/>
+    <text x="${W-12}" y="${meta-5}" fill="rgba(251,232,218,.5)" font-size="10" text-anchor="end">meta 50</text>
+    ${vals.map((v,i)=>{const h=(v/max)*(H-40);return `<rect x="${10+i*bw+bw*.18}" y="${H-20-h}" width="${bw*.64}" height="${h}" rx="${Math.min(5,bw*.25)}" fill="url(#bg)" opacity="${v>=50?1:.75}"><title>${v} contas</title></rect>`}).join('')}`;
+  const w=[79,81,80,84,83,86,85,87,86,88,87,89];
+  const pts=path(w,400,170,14).map(p=>[p[0],p[1]+10]);
+  $('#line').innerHTML = `
+    <defs><linearGradient id="la" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".25"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs>
+    <path d="${toD(pts)} L${pts.at(-1)[0]} 190 L${pts[0][0]} 190 Z" fill="url(#la)"/>
+    <path d="${toD(pts)}" fill="none" stroke="#fff3ea" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4" fill="#ff8a3d"/>`;
+}
+drawReports(30);
+$('#seg').addEventListener('click', e => {
+  const b=e.target.closest('button'); if(!b) return;
+  $('#seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  drawReports(parseInt(b.textContent));
+});
+
+const FAILS=[['Captcha Outlook',64,'#ff6b5e'],['SMS / verificação FB',48,'#ff8a3d'],['Checkpoint FB',37,'#ffc35a'],['Timeout ADB',22,'#b48cff'],['E-mail Pequi',11,'#7fb6ff'],['Rotação 4G',10,'#7fdc8f']];
+$('#fails').innerHTML = FAILS.map(([n,v,c])=>`<div class="row"><span>${n}</span><div class="tr"><i style="width:${v/64*100}%;background:${c}"></i></div><span>${v}</span></div>`).join('');
+$('#perDev').innerHTML = [['Celular 02','Moto G22',382,'91%'],['Celular 01','Samsung A12',341,'88%'],['Celular 04','Samsung A22',318,'86%'],['Celular 03','Redmi 10',243,'79%']]
+  .map(([n,m,v,p])=>`<div class="row"><div class="ava" style="width:28px;height:28px;font-size:10px">${n.slice(-2)}</div><div><b>${n}</b><small>${m} · ${p} sucesso</small></div><span class="n">${v}</span></div>`).join('');
+$('#perPreset').innerHTML = [['Outlook + FB + 2FA','#ff8a3d',612,'84%'],['Outlook','#ffc35a',398,'93%'],['Aquecimento inicial','#7fdc8f',176,'90%'],['Cookies G1','#b48cff',98,'81%']]
+  .map(([n,c,v,p])=>`<div class="row"><span class="badge" style="background:${c}22;color:${c}">${ico('layers')}</span><div><b>${n}</b><small>${p} sucesso</small></div><span class="n">${v}</span></div>`).join('');
+
+go(new URLSearchParams(location.search).get('view') || 'overview');
+</script>
+</body>
+</html>
