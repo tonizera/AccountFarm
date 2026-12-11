@@ -44,6 +44,12 @@ Write-Ok ("Node.js " + (& node --version))
 Write-Step 'Instalando dependencias (npm ci) - pode levar alguns minutos'
 & npm.cmd ci --no-audit --no-fund
 if ($LASTEXITCODE -ne 0) { throw 'Falha no npm ci.' }
+# Versoes novas do npm podem pular scripts de instalacao: garante o binario do Electron.
+if (-not (Test-Path (Join-Path $Root 'node_modules\electron\dist\electron.exe'))) {
+  Write-Host '    baixando binario do Electron...'
+  & node (Join-Path $Root 'node_modules\electron\install.js')
+  if (-not (Test-Path (Join-Path $Root 'node_modules\electron\dist\electron.exe'))) { throw 'Electron nao foi instalado.' }
+}
 Write-Ok 'dependencias instaladas'
 
 # ---------------------------------------------------------------- 3. Ferramentas do celular
